@@ -160,7 +160,7 @@ func (h *host) play() error {
 	h.key(ebiten.KeyEscape)
 	h.settle()
 	h.settle()
-	if paused := h.loudness(); paused > racing*0.9 {
+	if paused := h.loudness(); paused > racing*0.6 {
 		return fmt.Errorf("paused, the game should be quieter; loudness %.4f (racing %.4f)", paused, racing)
 	}
 	if _, err := h.brightness(); err != nil {

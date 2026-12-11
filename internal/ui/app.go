@@ -244,6 +244,10 @@ func (a *App) hear(rc *race.Race, prev screen) {
 	if !f.st.NoMusic {
 		m.Music = 1
 	}
+	if f.screen == scPause {
+		m.Music *= 0.35 // a pause should sound like one
+		m.Hole = 0.1
+	}
 	p := rc.Ship[0]
 	if rc == f.rc && (f.screen == scRace || f.screen == scResult && rc.Won) {
 		d := rc.Pos(p).Len() / rc.Mass
