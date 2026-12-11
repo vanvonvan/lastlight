@@ -191,9 +191,9 @@ func (r *Renderer) Chase(rc *race.Race, s *race.Ship, dt float64) {
 	// Look a little above the ship, so the road ahead fills the middle.
 	fwd := c.fwd.Add(u.Mul(-0.10)).Unit()
 	r.Cam = Aim(eye, fwd, u, c.fov)
-	beta := min(0.35, max(0, (s.V-4.7)*0.05))
+	beta := min(0.16, max(0, (s.V-4.7)*0.03))
 	if s.Boosted {
-		beta += 0.10
+		beta += 0.09
 	}
 	r.Beta += (beta - r.Beta) * (1 - math.Exp(-4*dt))
 }

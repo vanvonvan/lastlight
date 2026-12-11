@@ -656,6 +656,9 @@ func (r *Race) aimPlayer() {
 		for g := range 2 {
 			dir, ok := at.Sub(eye).Unit(), true
 			d := at.Dist(eye)
+			if g == 1 && d < 4 {
+				continue // its ghost is no use when it is right here
+			}
 			if g == 1 || d > 2 {
 				dir, ok = r.sees(eye, at, g == 1)
 			}

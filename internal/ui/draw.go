@@ -277,9 +277,9 @@ func (a *App) hud(dst *ebiten.Image, rc *race.Race) {
 		rect(dst, bx, by+bh+6*u, bw, 4*u, color.NRGBA{255, 255, 255, 34})
 		rect(dst, bx, by+bh+6*u, bw*hk, 4*u, hc)
 	}
-	soft(dst, "flux", bx-12*u, by+bh, 20*u, light, right, pale)
+	soft(dst, "flux", bx-12*u, by+bh-1*u, 20*u, light, right, pale)
 	if !rc.Trial {
-		soft(dst, "hull", bx-12*u, by+bh+16*u, 20*u, light, right, pale)
+		soft(dst, "hull", bx-12*u, by+bh+19*u, 20*u, light, right, pale)
 	}
 	hint := func(cx float64, act action, what string, can bool) {
 		c := alpha(dim, 0.75)
@@ -336,7 +336,7 @@ func (a *App) hud(dst *ebiten.Image, rc *race.Race) {
 		return
 	}
 	if f.warn > 0 {
-		soft(dst, f.warnBy+" is aiming at you. Swerve!", f.w/2, y+70*u, 34*u, bold, center, alpha(ember, 0.6+0.4*math.Sin(a.t*25)))
+		soft(dst, f.warnBy+" is aiming at you. Swerve!", f.w/2, f.h*0.18, 34*u, bold, center, alpha(ember, 0.6+0.4*math.Sin(a.t*25)))
 	}
 	for i := len(f.toasts) - 1; i >= 0; i-- {
 		t := f.toasts[i]
