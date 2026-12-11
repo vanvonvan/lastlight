@@ -123,11 +123,11 @@ func (t *Table) ray(c int) {
 		}
 		// Steep rays are followed in smaller steps.
 		k := 1 + int(min(40, math.Abs(w)*4))
-		for range k {
+		for j := range k {
 			pu := u
 			u, w = step(u, w, dphi/float64(k))
 			if esc == 0 && pu > 0 && u <= 0 {
-				esc = float32((float64(row) + pu/(pu-u)/float64(k)) * dphi)
+				esc = float32((float64(row) + (float64(j)+pu/(pu-u))/float64(k)) * dphi)
 			}
 			if u >= uHi {
 				held = uHi
@@ -137,10 +137,15 @@ func (t *Table) ray(c int) {
 				held = uLo
 				break
 			}
+			if u < 0 && w >= 0 {
+				// It is long gone. Followed on, the equation would bring it back.
+				held = u
+				break
+			}
 		}
 	}
 	if c >= Caught && esc == 0 {
-		if held == uLo {
+		if held < 0 {
 			esc = dphi
 		} else {
 			esc = Sweep // wound round more than the table follows

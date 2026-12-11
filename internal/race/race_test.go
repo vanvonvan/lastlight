@@ -454,3 +454,20 @@ func TestBalance(t *testing.T) {
 		t.Logf("%-10s pass %2d/%d places %v race %3.0fs lap %.1f falls %.1f rocks %.1f hit %.1f passes %.1f wrecks %.1f rivalfalls %.1f grind %.1fs", c.Name, pass, n, places[1:], secs/n, lap/n, float64(falls)/n, float64(rocks)/n, float64(shots)/n, float64(passes)/n, float64(wrecks)/n, float64(rivalFalls)/n, float64(grind)/n/60)
 	}
 }
+
+// The view, and so the camera, stays behind the ship.
+func TestViewIsFromBehind(t *testing.T) {
+	for i := range Circuits {
+		tr := NewTrack(Circuits[i], 1)
+		r := New(tr, 1, i, Kit{})
+		sum, n := 0.0, 0
+		for s := 0.0; s < tr.Length; s += 0.5 {
+			p := &Ship{S: s}
+			sum += math.Acos(min(1, r.Facing(p).Dot(tr.Frame(s).T)))
+			n++
+		}
+		if deg := sum / float64(n) * 180 / math.Pi; deg > 16 {
+			t.Errorf("%s: the view is %.0f degrees off on average", Circuits[i].Name, deg)
+		}
+	}
+}

@@ -136,3 +136,35 @@ func TestFillIsQuick(t *testing.T) {
 		t.Errorf("a table takes %v", d)
 	}
 }
+
+// Light that has flown off never comes back.
+func TestGoneIsGone(t *testing.T) {
+	var tb Table
+	for _, r := range []float64{1.3, 2, 3, 4, 6, 10, 20} {
+		tb.Fill(r)
+		for c := Caught; c < Cols; c++ {
+			gone := false
+			for row := range Rows {
+				u := tb.U[row*Cols+c]
+				if gone && u > 0 {
+					t.Fatalf("from %v, column %d comes back at row %d", r, c, row)
+				}
+				gone = gone || u <= 0
+			}
+		}
+	}
+}
+
+// Neighbouring rays leave in neighbouring directions, or the stars smear.
+func TestEscapeIsSmooth(t *testing.T) {
+	var tb Table
+	for _, r := range []float64{1.3, 2, 3, 4, 6, 10, 20} {
+		tb.Fill(r)
+		for c := Caught + 64; c < Cols-2; c++ {
+			a, b, d := tb.Escape[c], tb.Escape[c+1], tb.Escape[c+2]
+			if bend := a - 2*b + d; bend > 0.01 || bend < -0.01 {
+				t.Fatalf("from %v, column %d jumps by %v", r, c, bend)
+			}
+		}
+	}
+}

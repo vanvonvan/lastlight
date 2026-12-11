@@ -621,15 +621,19 @@ func (r *Race) sees(from vec.V, p vec.V, ghost bool) (vec.V, bool) {
 	return o.Mul(-math.Cos(a)).Add(side.Mul(math.Sin(a))), true
 }
 
+// lookIn is the most the view turns toward the hole. Much more, and the
+// camera is plainly beside the ship instead of behind it.
+var lookIn = 0.05
+
 // Facing is the way a ship's pilot looks: along the road, turned a little
 // toward the hole.
 func (r *Race) Facing(s *Ship) vec.V {
 	f := r.T.Frame(s.S)
-	ahead := r.T.Frame(s.S+2.6).At(s.X*0.4, 0).Sub(f.At(s.X, 0.2)).Unit()
+	ahead := r.T.Frame(s.S+1.4).At(s.X*0.8, 0).Sub(f.At(s.X, 0.2)).Unit()
 	hole := f.P.Mul(-1).Unit()
 	// Turn toward the hole by part of the way, unless it is behind.
 	ang := math.Acos(min(max(ahead.Dot(hole), -1), 1))
-	turn := min(0.45*ang, 0.42) * min(1, max(0, (2.5-ang)/0.6))
+	turn := min(0.45*ang, lookIn) * min(1, max(0, (2.5-ang)/0.6))
 	side := hole.Sub(ahead.Mul(ahead.Dot(hole))).Unit()
 	return ahead.Mul(math.Cos(turn)).Add(side.Mul(math.Sin(turn)))
 }
@@ -647,7 +651,7 @@ func (r *Race) aimPlayer() {
 	r.lens.Fill(eye.Len() / r.Mass)
 	look := r.Facing(p)
 	road := r.T.Frame(p.S+1.5).At(p.X, 0.09).Sub(eye).Unit()
-	best := 0.55
+	best := 0.66 // most of the picture's half width, and a little less than the cone
 	for _, o := range r.Ship[1:] {
 		if o.Out || o.Safe > 0 {
 			continue
@@ -666,7 +670,7 @@ func (r *Race) aimPlayer() {
 				continue
 			}
 			ang := math.Acos(min(1, max(dir.Dot(look), dir.Dot(road))))
-			if ang > 0.45 {
+			if ang > 0.62 {
 				continue
 			}
 			score := ang + d*0.012 + float64(g)*0.1

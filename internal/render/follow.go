@@ -226,7 +226,7 @@ func (r *Renderer) Plunge(from vec.V, mass, k float64) {
 	dir = dir.Add(vec.V{Z: 0.10 * (1 - e)}).Unit()
 	eye := dir.Mul(d)
 	// First look at the dark, then back at everything there ever was.
-	turn := smooth(0.40, 0.68, k) * math.Pi
+	turn := smooth(0.20, 0.42, k) * math.Pi
 	tan := vec.V{Z: 1}.Cross(dir).Unit()
 	in := dir.Mul(-1)
 	look := in.Mul(math.Cos(turn)).Add(tan.Mul(math.Sin(turn)))
