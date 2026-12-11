@@ -1,0 +1,6 @@
+.claude/
+.DS_Store
+/build/
+/dist/
+*.test
+*.out
