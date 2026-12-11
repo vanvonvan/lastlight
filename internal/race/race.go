@@ -646,7 +646,8 @@ func (r *Race) aimPlayer() {
 	eye := r.Pos(p)
 	r.lens.Fill(eye.Len() / r.Mass)
 	look := r.Facing(p)
-	best := 0.42
+	road := r.T.Frame(p.S+1.5).At(p.X, 0.09).Sub(eye).Unit()
+	best := 0.55
 	for _, o := range r.Ship[1:] {
 		if o.Out || o.Safe > 0 {
 			continue
@@ -661,11 +662,11 @@ func (r *Race) aimPlayer() {
 			if !ok {
 				continue
 			}
-			ang := math.Acos(min(1, dir.Dot(look)))
-			if ang > 0.42 {
+			ang := math.Acos(min(1, max(dir.Dot(look), dir.Dot(road))))
+			if ang > 0.45 {
 				continue
 			}
-			score := ang + d*0.012 + float64(g)*0.05
+			score := ang + d*0.012 + float64(g)*0.1
 			if o.S < p.S {
 				score += 0.15
 			}

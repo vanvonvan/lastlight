@@ -214,9 +214,11 @@ func (r *Renderer) Orbit(rc *race.Race, t float64) {
 // From is where the ship was.
 func (r *Renderer) Plunge(from vec.V, mass, k float64) {
 	d0 := from.Len()
-	// Slow at first, and slow again at the very edge, as it would seem.
-	e := smooth(0, 1, min(1, k*1.02))
-	d := d0 * math.Pow(1.004*mass/d0, e)
+	// Each moment goes the same share of the way to the edge, so the last of
+	// it, where the sky closes up, is given its time.
+	e := smooth(0, 0.97, k)
+	const last = 0.0022
+	d := mass * (1 + (d0/mass-1)*math.Pow(last/(d0/mass-1), e))
 	ang := e * 2.6
 	o := from.Unit()
 	side := vec.V{Z: 1}.Cross(o).Unit()
@@ -224,11 +226,19 @@ func (r *Renderer) Plunge(from vec.V, mass, k float64) {
 	dir = dir.Add(vec.V{Z: 0.10 * (1 - e)}).Unit()
 	eye := dir.Mul(d)
 	// First look at the dark, then back at everything there ever was.
-	turn := smooth(0.42, 0.80, k) * math.Pi
+	turn := smooth(0.40, 0.68, k) * math.Pi
 	tan := vec.V{Z: 1}.Cross(dir).Unit()
 	in := dir.Mul(-1)
 	look := in.Mul(math.Cos(turn)).Add(tan.Mul(math.Sin(turn)))
 	r.Cam = Aim(eye, look, vec.V{Z: 1}.Add(tan.Mul(0.5*math.Sin(k*4))), 1.15)
 	r.Beta = 0
 	r.Shake = 0
+}
+
+// Watch turns the still camera to follow a point.
+func (r *Renderer) Watch(p vec.V, dt float64) {
+	to := p.Sub(r.Cam.Eye).Unit()
+	f := r.Cam.Fwd.Lerp(to, 1-math.Exp(-4*dt)).Unit()
+	r.Cam = Aim(r.Cam.Eye, f, r.Cam.Up, r.Cam.FOV)
+	r.Beta *= math.Exp(-3 * dt)
 }

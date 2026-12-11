@@ -82,7 +82,7 @@ type Season struct {
 
 // NewSeason starts one.
 func NewSeason(seed uint64) *Season {
-	return &Season{Seed: seed, Lives: 2, r: rng{seed ^ 0x51ed}}
+	return &Season{Seed: seed, Lives: 3, r: rng{seed ^ 0x51ed}}
 }
 
 // Start sets up the season's next race.
@@ -115,6 +115,7 @@ func (s *Season) Finish(place, hits int) {
 }
 
 func (s *Season) offer() {
+	s.r = rng{s.Seed ^ 0x51ed ^ uint64(s.Races)*0x9e3779b9} // the same after saving
 	var pool []Part
 	for p := range NumParts {
 		if s.Kit[p] < Parts[p].Max {

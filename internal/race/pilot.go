@@ -101,7 +101,7 @@ func (r *Race) think(s *Ship) Input {
 }
 
 func newPace(id, tier int) float64 {
-	return 0.885 + 0.019*float64(tier) + 0.06*math.Mod(float64(id)/7*3.7, 1)
+	return 0.872 + 0.021*float64(tier) + 0.06*math.Mod(float64(id)/7*3.7, 1)
 }
 
 // rivalLance lets a rival shoot the ship just ahead. The player gets a

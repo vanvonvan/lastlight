@@ -85,29 +85,30 @@ func TestSameSeedSameRace(t *testing.T) {
 }
 
 func TestOneTakenEachLap(t *testing.T) {
-	r := New(NewTrack(Circuits[0], 2), 2, 0, Kit{})
-	b := NewBot(3, 1)
 	taken := 0
-	last := 1.0
-	for !r.Over && r.Time < 600 {
-		r.Step(b.Drive(r))
-		for _, e := range r.Events {
-			switch e.Kind {
-			case EvTaken:
-				taken++
-				s := r.Ship[e.A]
-				if s.Place != r.Alive()+1 {
-					t.Errorf("taken in place %d with %d left", s.Place, r.Alive())
+	for seed := range uint64(3) {
+		r := New(NewTrack(Circuits[0], seed), seed, 0, Kit{})
+		b := NewBot(3, 1)
+		last := 1.0
+		for !r.Over && r.Time < 600 {
+			r.Step(b.Drive(r))
+			for _, e := range r.Events {
+				switch e.Kind {
+				case EvTaken:
+					taken++
+					if s := r.Ship[e.A]; s.Place != r.Alive()+1 {
+						t.Errorf("taken in place %d with %d left", s.Place, r.Alive())
+					}
+				case EvFed:
+					if r.mass <= last {
+						t.Error("the hole did not grow")
+					}
+					last = r.mass
 				}
-			case EvFed:
-				if r.mass <= last {
-					t.Error("the hole did not grow")
-				}
-				last = r.mass
 			}
 		}
 	}
-	if taken < 3 {
+	if taken < 6 {
 		t.Fatalf("only %d taken", taken)
 	}
 }
@@ -358,7 +359,7 @@ func TestSeason(t *testing.T) {
 		t.Fatalf("%d parts", n)
 	}
 	s.Finish(8, 0)
-	if s.Round != 1 || s.Lives != 1 || s.Done {
+	if s.Round != 1 || s.Lives != 2 || s.Done {
 		t.Fatalf("after a fail: %+v", s)
 	}
 	for !s.Done {
@@ -371,8 +372,9 @@ func TestSeason(t *testing.T) {
 	l := NewSeason(4)
 	l.Finish(8, 0)
 	l.Finish(8, 0)
+	l.Finish(8, 0)
 	if !l.Done || l.Won {
-		t.Fatal("two failures should end it")
+		t.Fatal("three failures should end it")
 	}
 }
 

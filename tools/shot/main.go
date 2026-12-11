@@ -13,6 +13,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/vanvonvan/lastlight/internal/race"
 	"github.com/vanvonvan/lastlight/internal/render"
+	"github.com/vanvonvan/lastlight/internal/ui"
 )
 
 type host struct {
@@ -75,8 +77,16 @@ func (h *host) Update() error {
 	h.done = true
 	r := render.New()
 	for _, name := range h.only {
-		rc, o := scene(r, name)
 		img := ebiten.NewImage(h.w, h.h)
+		if slices.Contains(ui.Stages, name) {
+			if err := ui.Stage(name, img); err != nil {
+				log.Print(err)
+			}
+			h.save(img, name)
+			img.Deallocate()
+			continue
+		}
+		rc, o := scene(r, name)
 		if h.perf {
 			px := make([]byte, 4)
 			sync := func() { img.SubImage(image.Rect(0, 0, 1, 1)).(*ebiten.Image).ReadPixels(px) }
@@ -126,6 +136,9 @@ func main() {
 	flag.BoolVar(&h.perf, "perf", false, "time drawing instead of saving pictures")
 	flag.Parse()
 	h.only = flag.Args()
+	if len(h.only) == 0 {
+		h.only = ui.Stages
+	}
 	ebiten.SetWindowVisible(false)
 	if err := ebiten.RunGame(h); err != nil {
 		log.Fatal(err)

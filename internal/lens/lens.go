@@ -188,6 +188,9 @@ func (t *Table) Sight(r, phi float64) (float64, bool) {
 	// column grows: find where it passes u.
 	lo, hi := float64(Caught), float64(Cols-1)
 	if t.at(lo, row) < u {
+		if phi > math.Pi {
+			return 0, false // a ghost inside the shadow's edge is too faint to count
+		}
 		lo, hi = 0, Caught-1
 		if t.at(lo, row) < u {
 			return 0, false

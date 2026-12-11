@@ -524,7 +524,7 @@ func (r *Renderer) build(rc *race.Race, o Options) {
 				prev = q
 			}
 		}
-		r.glow(end, 0.5*a+0.1, 6, col, a, a, 0.3)
+		r.glow(end, 0.34*a+0.06, 6, col, a, a*0.8, 0.3)
 	}
 
 	// Dust going by: how speed is felt.

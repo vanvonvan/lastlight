@@ -29,7 +29,7 @@ type Circuit struct {
 // Circuits are the five of the season, in order.
 var Circuits = []Circuit{
 	{"Trefoil", "Three long dives. Learn how the hole pulls.", 3, 2, 4.0, 12.5, 2.8, 0.06, 1.1, 0},
-	{"Halo", "Five sweeps, each from a new side.", 5, 4, 3.7, 9.0, 3.4, 0.06, 2.6, 1},
+	{"Halo", "Five sweeps, each from a new side.", 5, 3, 4.2, 10.5, 3.3, 0.06, 2.6, 1},
 	{"Maelstrom", "Two spirals, down and out again.", 2, 3, 3.5, 14, 3.4, 0.05, 2.2, 2},
 	{"Catherine", "Four dives, and the road never rests.", 4, 3, 3.6, 9.5, 3.0, 0.08, 0.2, 3},
 	{"Lastlight", "Closer than anything should come.", 5, 3, 3.0, 9.5, 3.0, 0.05, 0.9, 4},
@@ -38,7 +38,7 @@ var Circuits = []Circuit{
 // Generated makes a circuit from a seed, for the daily race.
 func Generated(seed uint64) Circuit {
 	r := rng{seed ^ 0x5bd1e995}
-	shapes := [][2]int{{5, 4}, {3, 2}, {2, 3}, {4, 3}, {5, 3}}
+	shapes := [][2]int{{3, 2}, {2, 3}, {4, 3}, {5, 3}}
 	s := shapes[int(r.float()*float64(len(shapes)))]
 	far := []float64{0, 0, 12.5, 11, 9, 8.5}[s[0]]
 	return Circuit{Name: names[int(r.float()*float64(len(names)))], Blurb: fmt.Sprintf("%d dives, one day only.", s[0]),
