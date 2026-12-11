@@ -19,9 +19,6 @@ const (
 	cruise     = 4.7 // the speed a ship settles at
 	boostBy    = 1.42
 	pull       = 24.0 // the hole's gravity
-	steerPush  = 10.0
-	steerDrag  = 5.2
-	swing      = 0.34 // how much of a bend's throw the hover lets through
 	shipLong   = 0.24
 	shipWide   = 0.15
 	countdown  = 3.2
@@ -377,8 +374,8 @@ func (r *Race) drive(s *Ship, dt float64) {
 	}
 	s.V += along * dt
 	s.V = min(max(s.V, 0.5), 11)
-	// Sideways: the stick, the hole, and the throw of the bend. Going
-	// round at just the right speed they cancel, as in any orbit.
+	// Sideways: the stick, the hole, and the throw of the bend, which grows
+	// with the square of the speed.
 	push := steerPush * (1 + 0.2*float64(s.Kit[PartKeel]))
 	if in.Brake {
 		push *= 1.35
@@ -386,13 +383,13 @@ func (r *Race) drive(s *Ship, dt float64) {
 	if s.Stun > 0 {
 		push *= 0.5
 	}
-	side := g.Dot(f.R)*0.8 - s.V*s.V*f.Bend*swing
+	side := r.throw(s, f, g)
 	a := in.Steer*push + side - s.VX*steerDrag
-	// The rail holds a ship that only drifts into it.
+	// The edge slows a ship that scrapes it, and hardly holds it.
 	s.Grind = 0
 	if over := math.Abs(s.X) - Half*0.9; over > 0 {
 		dir := math.Copysign(1, s.X)
-		a -= dir * 42 * over
+		a -= dir * rail * over
 		s.Grind = int(dir)
 		s.V -= s.V * 0.5 * dt
 	}
@@ -440,7 +437,7 @@ func (r *Race) fellOff(s *Ship) {
 	s.VX = 0
 	s.V *= 0.45
 	if s.Kit[PartTether] == 0 {
-		r.hurt(s, 18)
+		r.hurt(s, 14)
 	}
 }
 
@@ -841,4 +838,20 @@ func GhostAt(g []Sample, t float64) (s, x float64, ok bool) {
 		return float64(b.S), float64(b.X), true
 	}
 	return float64(a.S) + float64(b.S-a.S)*f, float64(a.X) + float64(b.X-a.X)*f, true
+}
+
+// How a ship holds the road. There is no rail: a pilot who does nothing is
+// thrown off within seconds.
+const (
+	steerPush = 10.0
+	steerDrag = 4.0
+	swing     = 0.9 // how much of a bend's throw the hover lets through
+	hold      = 1.2 // the most a bend can throw, beside the stick's push
+	rail      = 0.5 // the edge hardly holds a ship
+)
+
+// throw is the sideways push of the hole and of the bend.
+func (r *Race) throw(s *Ship, f Frame, g vec.V) float64 {
+	lim := steerPush * hold
+	return lim * math.Tanh((g.Dot(f.R)*0.3-s.V*s.V*f.Bend*swing)/lim)
 }

@@ -104,7 +104,8 @@ To update, run `git pull` and `make install` again. Your settings and records ar
 
 ## How to play
 
-Stay on the road, stay out of last place, and be the last ship left. The line at the top shows the
+Every bend throws you outward, harder the faster you go, and there is no rail: steer into it, and brake for
+the sharpest. Stay on the road, stay out of last place, and be the last ship left. The line at the top shows the
 pack, with the hole at its left end waiting for whoever is last.
 
 | Key | |

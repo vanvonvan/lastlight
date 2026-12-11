@@ -9,7 +9,7 @@
 # VERSION: shown in Finder and by `lastlight --version`.
 APPDIR  ?= /Applications
 TRASH   ?= $(HOME)/.Trash
-VERSION ?= 1.0.1
+VERSION ?= 1.0.2
 
 GOFILES = $(shell find . -name '*.go' -not -path './.*') go.mod go.sum $(wildcard internal/render/*.kage)
 

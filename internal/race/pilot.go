@@ -71,8 +71,8 @@ func (r *Race) think(s *Ship) Input {
 	// Hold against the pull and the bend.
 	f := r.T.Frame(s.S + s.V*0.12)
 	g := r.Gravity(f.At(s.X, 0))
-	side := g.Dot(f.R)*0.8 - s.V*s.V*f.Bend*swing
-	steer := ((want-s.X)*26 - s.VX*2.5 - side*(0.75+0.25*a.care)) / steerPush
+	side := r.throw(s, f, g)
+	steer := ((want-s.X)*26 - s.VX*5 - side*(0.75+0.25*a.care)) / steerPush
 	in.Steer = min(max(steer, -1), 1)
 	// Burn when there is plenty, more when behind.
 	a.think -= Dt
@@ -82,6 +82,17 @@ func (r *Race) think(s *Ship) Input {
 		a.next.Boost = hot && a.r.float() < 0.75
 	}
 	in.Boost = a.next.Boost && s.Flux > 4
+	// Lift for a bend that would throw it off, and brake for a worse one.
+	ahead := *s
+	load := 0.0
+	for _, d := range []float64{0.15, 0.4, 0.7} {
+		fa := r.T.Frame(s.S + s.V*d)
+		load = max(load, math.Abs(r.throw(&ahead, fa, r.Gravity(fa.P)))/steerPush)
+	}
+	if load > 0.62 {
+		in.Boost = false
+	}
+	in.Brake = load > 0.85
 	if s.ID == 0 {
 		return in
 	}
@@ -101,7 +112,7 @@ func (r *Race) think(s *Ship) Input {
 }
 
 func newPace(id, tier int) float64 {
-	return 0.872 + 0.021*float64(tier) + 0.06*math.Mod(float64(id)/7*3.7, 1)
+	return 0.862 + 0.026*float64(tier) + 0.06*math.Mod(float64(id)/7*3.7, 1)
 }
 
 // rivalLance lets a rival shoot the ship just ahead. The player gets a
@@ -179,7 +190,10 @@ func (b *Bot) Drive(r *Race) Input {
 		b.wait = 0.24 - 0.14*b.Skill
 		b.err = (b.r.float()*2 - 1) * (0.7 - 0.45*b.Skill)
 		in := r.think(p)
-		b.in = Input{Steer: min(max(in.Steer+b.err, -1), 1), Boost: p.Flux > 70 || p == r.Last() && p.Flux > 10 || b.in.Boost && p.Flux > 35 && p.Flux > 10}
+		b.in = Input{Brake: in.Brake, Steer: min(max(in.Steer+b.err, -1), 1), Boost: p.Flux > 70 || p == r.Last() && p.Flux > 10 || b.in.Boost && p.Flux > 35 && p.Flux > 10}
+		if in.Brake {
+			b.in.Boost = false
+		}
 		if r.Target >= 0 && p.Flux > 40 && b.r.float() < 0.15 {
 			once.Lance = true
 		}

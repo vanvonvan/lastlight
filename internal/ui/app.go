@@ -43,6 +43,7 @@ type App struct {
 	t            float64
 	white        *ebiten.Image
 	warnUp       float64
+	stick        float64 // the steering keys, eased
 }
 
 // NewApp opens the game. st holds settings and records; p plays the sound,
@@ -132,6 +133,9 @@ func (a *App) keys() Keys {
 	if b.held(actLeft) {
 		k.Race.Steer--
 	}
+	// A key goes over in a moment rather than at once, so taps are small.
+	a.stick += (k.Race.Steer - a.stick) * 0.21
+	k.Race.Steer = a.stick
 	k.Race.Boost, k.Race.Brake = b.held(actBoost), b.held(actBrake)
 	k.Race.Lance, k.Race.Slip = b.hit(actLance), b.hit(actSlip)
 	return k

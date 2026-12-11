@@ -207,17 +207,25 @@ func TestAnAttentivePilotStaysOn(t *testing.T) {
 	}
 }
 
-func TestNotSteeringMatters(t *testing.T) {
-	r := NewTrial(NewTrack(Circuits[0], 1))
-	grind := 0
-	for r.Time < 30 {
-		r.Step(Input{})
-		if r.Ship[0].Grind != 0 || r.Ship[0].Tether > 0 {
-			grind++
+// The road doesn't steer for anyone: hands off, a ship soon goes over, on
+// every circuit and all the way round.
+func TestHandsOffFallsOff(t *testing.T) {
+	for _, c := range Circuits {
+		r := NewTrial(NewTrack(c, 1))
+		falls, last, longest := 0, 0.0, 0.0
+		for r.Time < 60 {
+			r.Step(Input{})
+			for _, e := range r.Events {
+				if e.Kind == EvFall {
+					falls++
+					longest = max(longest, r.Time-last)
+					last = r.Time
+				}
+			}
 		}
-	}
-	if grind < 100 {
-		t.Errorf("hands off, the rails were touched for only %d ticks", grind)
+		if falls < 12 || longest > 8 {
+			t.Errorf("%s: hands off, %d falls in a minute and %.1f seconds without one", c.Name, falls, longest)
+		}
 	}
 }
 

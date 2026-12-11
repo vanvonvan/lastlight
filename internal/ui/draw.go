@@ -437,11 +437,11 @@ func (a *App) help(dst *ebiten.Image) {
 	}
 	y += 22 * u
 	rows := [][2]string{
-		{b.label(actLeft) + ",  " + b.label(actRight), "Steer. Gravity pulls you to the edges of the road."},
+		{b.label(actLeft) + ",  " + b.label(actRight), "Steer into the bends, or they throw you off. There is no rail."},
 		{b.label(actBoost), "Boost. It burns flux: gather sparks, and fly close to the hole, for more."},
 		{b.label(actLance), "Lance. Hits the ship in the brackets, even one behind the hole."},
 		{b.label(actSlip), "Slip. Slows time for everyone but you."},
-		{b.label(actBrake), "Brake. Turns harder too."},
+		{b.label(actBrake), "Brake for the sharpest bends. You turn harder too."},
 		{"Esc", "Pause"},
 	}
 	for _, r := range rows {
