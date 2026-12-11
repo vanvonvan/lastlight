@@ -1,0 +1,231 @@
+//kage:unit pixels
+
+package main
+
+// The sky, traced through curved space. Source 0 holds light's paths: see
+// lens.Table. Source 1 is the disk's turbulence, source 2 the far sky.
+
+var Right vec3
+var Up vec3
+var Fwd vec3
+var Out vec3 // from the hole to the eye
+var Focal float
+var Center vec2
+var Edge float // the shadow's angle
+var Dist float // the eye's distance, in horizons
+var Time float
+var Inner float // the disk, in horizons
+var Outer float
+var Cool vec3
+var Warm vec3
+var Hot vec3
+var Tint vec3
+var Glow float
+var Beta float // how fast the eye goes, as a share of light's speed
+var Heading vec3
+
+const pi = 3.14159265358979
+const cols = 512.0
+const caught = 128.0
+const rows = 256.0
+
+func value(x, y float) float {
+	p := imageSrc0UnsafeAt(vec2(x+0.5, y+0.5) + imageSrc0Origin())
+	return (p.r*65280 + p.g*255) / 65535
+}
+
+func column(a float) float {
+	if a < Edge {
+		return (1-pow(max(0, 1-a/Edge), 0.4))*caught - 0.5
+	}
+	return pow(min(1, (a-Edge)/(pi-Edge)), 1.0/3)*(cols-caught) + caught - 0.5
+}
+
+// inv is 1/r where the ray in column c has swept phi.
+func inv(c, phi float, in bool) float {
+	y := clamp(phi/(3*pi)*(rows-1), 0, rows-1.01)
+	y0 := floor(y)
+	fy := y - y0
+	lo := caught
+	hi := cols - 1
+	if in {
+		lo = 0
+		hi = caught - 1
+	}
+	x := clamp(c, lo, hi-0.01)
+	x0 := floor(x)
+	fx := x - x0
+	v := mix(mix(value(x0, y0), value(x0+1, y0), fx), mix(value(x0, y0+1), value(x0+1, y0+1), fx), fy)
+	return v*1.5 - 0.25
+}
+
+func far(c float) float {
+	x := clamp(c, caught, cols-1.01)
+	x0 := floor(x)
+	return mix(value(x0, rows), value(x0+1, rows), x-x0) * 6 * pi
+}
+
+func wrapNoise(p vec2) float {
+	// The turbulence repeats every 1024 across; 512 down it is clamped.
+	i := floor(p - 0.5)
+	f := p - 0.5 - i
+	f = f * f * (3 - 2*f)
+	x0 := mod(i.x, 1024)
+	x1 := mod(i.x+1, 1024)
+	y0 := clamp(i.y, 0, 511)
+	y1 := clamp(i.y+1, 0, 511)
+	o := imageSrc0Origin() + 0.5
+	a := imageSrc1UnsafeAtFromSrc0Pos(vec2(x0, y0) + o).r
+	b := imageSrc1UnsafeAtFromSrc0Pos(vec2(x1, y0) + o).r
+	c := imageSrc1UnsafeAtFromSrc0Pos(vec2(x0, y1) + o).r
+	d := imageSrc1UnsafeAtFromSrc0Pos(vec2(x1, y1) + o).r
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y)
+}
+
+func nebula(d vec3) vec3 {
+	p := vec2((atan2(d.y, d.x)/(2*pi)+0.5)*1024, (0.5-asin(clamp(d.z, -1, 1))/pi)*512) - 0.5
+	i := floor(p)
+	f := p - i
+	f = f * f * (3 - 2*f)
+	x0 := mod(i.x, 1024)
+	x1 := mod(i.x+1, 1024)
+	y0 := clamp(i.y, 0, 511)
+	y1 := clamp(i.y+1, 0, 511)
+	o := imageSrc0Origin() + 0.5
+	a := imageSrc2UnsafeAtFromSrc0Pos(vec2(x0, y0) + o).rgb
+	b := imageSrc2UnsafeAtFromSrc0Pos(vec2(x1, y0) + o).rgb
+	c := imageSrc2UnsafeAtFromSrc0Pos(vec2(x0, y1) + o).rgb
+	e := imageSrc2UnsafeAtFromSrc0Pos(vec2(x1, y1) + o).rgb
+	v := mix(mix(a, b, f.x), mix(c, e, f.x), f.y)
+	return v * v
+}
+
+func hash3(p vec3) vec3 {
+	q := fract(p * vec3(0.1031, 0.1030, 0.0973))
+	q += dot(q, q.yxz+33.33)
+	return fract((q.xxy + q.yxx) * q.zyx)
+}
+
+// stars puts points of light in a grid of cells the direction passes.
+func stars(d vec3, scale, keep float) vec3 {
+	p := d * scale
+	c := floor(p)
+	h := hash3(c + 17)
+	if h.x > keep {
+		return vec3(0)
+	}
+	s := c + 0.25 + 0.5*hash3(c+71)
+	toS := s - p
+	// How far off the line of sight the star is, in pixels.
+	off := length(toS - d*dot(toS, d)) / scale * Focal
+	m := h.y * h.y
+	m = m*m*m*2.2 + 0.10
+	size := 0.7 + min(m, 1.2)*0.75
+	b := exp(-off * off / (size * size)) * m * 1.7
+	tone := mix(vec3(1, 0.75, 0.5), vec3(0.65, 0.8, 1), h.z)
+	return tone * b
+}
+
+// disk is the light and the cover of the plasma at r, in direction a.
+func disk(p vec3, r float) vec4 {
+	if r < Inner || r > Outer {
+		return vec4(0)
+	}
+	a := atan2(p.y, p.x)
+	spin := 1.6 * pow(r/2, -1.5)
+	const span = 26.0
+	t1 := mod(Time, span)
+	t2 := mod(Time+span/2, span)
+	w := abs(t1/span*2 - 1) // how far layer one is from its fresh middle
+	k := 1024 / (2 * pi)
+	y := (r - 1) * 34
+	n1 := wrapNoise(vec2((a-spin*(t1-span/2))*k*2, y))
+	n2 := wrapNoise(vec2((a-spin*(t2-span/2)+2)*k*2, y+9))
+	n := mix(n1, n2, w)
+	f1 := wrapNoise(vec2((a-spin*(t1-span/2))*k*5, y*3.1))
+	f2 := wrapNoise(vec2((a-spin*(t2-span/2)+2)*k*5, y*3.1+9))
+	n = n*0.65 + mix(f1, f2, w)*0.35
+	fade := smoothstep(Inner, Inner+0.5, r) * (1 - smoothstep(Outer*0.45, Outer, r))
+	dens := smoothstep(0.22, 0.78, n+0.12)*fade + 0.10*fade
+	// The side turning toward the eye is brighter and bluer.
+	toEye := normalize(Out*Dist - p*r)
+	vel := vec3(-sin(a), cos(a), 0)
+	b := min(0.58, sqrt(0.5/max(0.6, r-1)))
+	g := sqrt(1-b*b) / (1 - b*dot(vel, toEye)) * sqrt(max(0.02, 1-1/r))
+	heat := pow(Inner/r, 0.8)
+	temp := heat * g * (0.55 + 0.75*n)
+	col := mix(Cool, Warm, smoothstep(0.04, 0.42, temp))
+	col = mix(col, Hot, smoothstep(0.42, 1.15, temp))
+	lum := g * g * g * (0.34 + 2.7*heat*heat) * (0.35 + 1.3*n*n)
+	return vec4(col*lum*dens*1.5, clamp(dens*0.95, 0, 0.96))
+}
+
+func Fragment(dst vec4) vec4 {
+	px := dst.xy - imageDstOrigin() - Center
+	ray := normalize(Fwd*Focal + Right*px.x - Up*px.y)
+	doppler := 1.0
+	if Beta > 0.001 {
+		// Moving fast, light crowds in from ahead.
+		c := dot(ray, Heading)
+		c2 := (c - Beta) / (1 - Beta*c)
+		side := ray - Heading*c
+		sl := length(side)
+		if sl > 0.0001 {
+			ray = Heading*c2 + side/sl*sqrt(max(0, 1-c2*c2))
+		}
+		doppler = sqrt(1-Beta*Beta) / (1 - Beta*c)
+	}
+	ca := -dot(ray, Out)
+	al := acos(clamp(ca, -1, 1))
+	e2 := ray + Out*ca
+	l := length(e2)
+	if l < 0.00001 {
+		e2 = Right
+	} else {
+		e2 /= l
+	}
+	in := al < Edge
+	c := column(al)
+	col := vec3(0)
+	left := 1.0
+	ph := atan2(-Out.z, e2.z)
+	if ph < 0 {
+		ph += pi
+	}
+	ph = mod(ph, pi)
+	lastU := 1 / Dist
+	for i := 0; i < 3; i++ {
+		u := inv(c, ph, in)
+		if u <= 0.02 || u >= 1 {
+			// It has left, or fallen in.
+			if u >= 1 || (u <= 0.02 && lastU > u && i > 0) {
+				break
+			}
+		} else {
+			p := Out*cos(ph) + e2*sin(ph)
+			d := disk(p, 1/u)
+			if i == 2 {
+				d.rgb *= 0.8
+			}
+			col += d.rgb * left
+			left *= 1 - d.a
+		}
+		lastU = u
+		ph += pi
+	}
+	if !in {
+		ph2 := far(c)
+		d := Out*cos(ph2) + e2*sin(ph2)
+		s := nebula(d)*1.2 + stars(d, 24, 0.25)*1.6 + stars(d.yzx, 55, 0.22)*0.8 + stars(d.zxy, 130, 0.3)*0.42
+		col += s * left
+		// Light that skims the photon sphere piles up in a thin ring.
+		rim := (al - Edge) / Edge
+		col += Hot * exp(-rim*70) * 0.5 * Glow
+		col += Warm * exp(-rim*3.2) * 0.06 * Glow
+	}
+	col *= doppler * doppler * mix(vec3(1), mix(vec3(1.25, 0.8, 0.6), vec3(0.75, 0.95, 1.3), clamp(doppler, 0, 1.5)/1.5), min(1, Beta*2))
+	col += Tint
+	// To the screen's range, softly.
+	col = 1 - exp(-col*1.35)
+	return vec4(col, 1)
+}

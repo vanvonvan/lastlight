@@ -1,0 +1,83 @@
+//kage:unit pixels
+
+package main
+
+// Everything made of triangles. custom.y says what it is:
+//   0 hull, 1 road, 2 glow, 3 line of light, 4 pad, 5 smooth glow with a core
+// For the road, src and custom.zw are divided by depth, and custom.x is
+// 1/depth, so that the pattern lies flat.
+
+var Time float
+var Road vec3
+var Alarm float
+
+func Fragment(dst vec4, src vec2, color vec4, custom vec4) vec4 {
+	m := custom.y
+	if m < 0.5 {
+		// Hull: fine panel lines and grain in the metal.
+		g := fract(src*vec2(1.7, 2.6) + 0.31)
+		w := fwidth(src) * vec2(1.7, 2.6)
+		e := min(g, 1-g)
+		line := smoothstep(0.02, 0.02+max(w.x, 0.03), e.x) * smoothstep(0.02, 0.02+max(w.y, 0.03), e.y)
+		k := mix(1, 0.62+0.38*line, custom.z*clamp(1-max(w.x, w.y)*1.5, 0, 1))
+		return vec4(color.rgb*k, 1) * color.a
+	}
+	if m < 1.5 {
+		s := src.x / custom.x
+		x := src.y / custom.x
+		z := 1 / custom.x
+		line := custom.z / custom.x // distance to the start line
+		fs := max(fwidth(s), 0.0005)
+		fx := max(fwidth(x), 0.0005)
+		ax := abs(x)
+		// Glass, brighter toward the rails.
+		base := 0.035 + 0.10*ax*ax
+		// Lanes.
+		lane := abs(fract(x/0.31+0.5)-0.5) * 0.31
+		l := (1 - smoothstep(0.004, 0.004+fx*1.5, lane)) * 0.22 * clamp(0.06/fx, 0, 1)
+		// Crossbars every half unit, arrows every two.
+		c := abs(fract(s*2+0.5)-0.5) / 2
+		l += (1 - smoothstep(0.006, 0.006+fs*1.5, c)) * 0.20 * clamp(0.12/fs, 0, 1)
+		v := fract((s-ax*0.55)/2) * 2
+		arrow := smoothstep(0, fs*1.5, v) * (1 - smoothstep(0.16, 0.16+fs*1.5, v)) * step(ax, 0.2)
+		pulse := 0.5 + 0.5*sin(s*1.2-Time*9)
+		l += arrow * (0.35 + 0.65*pulse) * clamp(0.35/fs, 0, 1) * 0.75
+		// The rails.
+		r := abs(ax - 0.6)
+		rail := (1-smoothstep(0.012, 0.012+fx*1.5, r))*1.0 + exp(-r*16)*0.42
+		rail *= 0.8 + 0.2*sin(s*7-Time*16)
+		col := mix(Road, vec3(1, 0.13, 0.05), Alarm*(0.5+0.5*sin(s*3-Time*12)))
+		out := col*(base+l+rail) + vec3(0.8)*max(0, rail-0.75)*0.8
+		// The sheen of the disk on the glass.
+		out += color.rgb * (0.25 + 0.75*ax)
+		// Start line.
+		on := 1 - smoothstep(0.16, 0.16+fs, abs(line))
+		chk := step(0.5, fract(x/0.16)) + step(0.5, fract(line/0.16))
+		out += vec3(1) * on * mod(chk, 2) * 0.9
+		far := clamp(1-(z-60)/40, 0.25, 1)
+		a := (0.80 + 0.15*min(rail, 1)) * color.a
+		return vec4(min(out, vec3(1.5))*color.a*far, a)
+	}
+	if m < 2.5 {
+		d := length(src)
+		g := max(0, 1-d)
+		g = g * g * g
+		core := smoothstep(0.22, 0.04, d)
+		return vec4(color.rgb*color.a*g+vec3(core)*color.a*custom.z, 0)
+	}
+	if m < 3.5 {
+		d := abs(src.y)
+		g := max(0, 1-d)
+		core := smoothstep(0.35, 0.05, d)
+		return vec4(color.rgb*color.a*g*g+vec3(core)*color.a*custom.z, 0)
+	}
+	if m < 4.5 {
+		s := src.x / custom.x
+		x := src.y / custom.x
+		v := fract(s*1.5 - abs(x)*0.9 - Time*2.5)
+		on := smoothstep(0, 0.1, v) * (1 - smoothstep(0.45, 0.55, v))
+		edge := smoothstep(1, 0.8, abs(x))
+		return vec4(color.rgb*(0.25+on)*edge*color.a, 0.3*edge*color.a)
+	}
+	return color
+}

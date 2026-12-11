@@ -1,0 +1,46 @@
+//kage:unit pixels
+
+package main
+
+// The last pass: the scene, its bloom, and the lens it is seen through.
+// Source 0 is the scene, source 1 the bloom, a quarter the size.
+
+var Time float
+var Split float // colour fringes
+var Bloom float
+var Fade float
+var Flash vec3
+var Size vec2
+
+func glow(p vec2) vec3 {
+	q := p/4 - 0.5
+	i := floor(q)
+	f := q - i
+	lim := imageSrc1Size() - 1
+	o := imageSrc0Origin() + 0.5
+	a := imageSrc1UnsafeAtFromSrc0Pos(clamp(i, vec2(0), lim) + o).rgb
+	b := imageSrc1UnsafeAtFromSrc0Pos(clamp(i+vec2(1, 0), vec2(0), lim) + o).rgb
+	c := imageSrc1UnsafeAtFromSrc0Pos(clamp(i+vec2(0, 1), vec2(0), lim) + o).rgb
+	d := imageSrc1UnsafeAtFromSrc0Pos(clamp(i+vec2(1, 1), vec2(0), lim) + o).rgb
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y)
+}
+
+func Fragment(dst vec4, src vec2) vec4 {
+	o := imageSrc0Origin()
+	sz := imageSrc0Size()
+	p := src - o
+	uv := p/sz - 0.5
+	dir := uv * Split * dot(uv, uv) * 4
+	hi := sz - 1
+	c := vec3(0)
+	c.r = imageSrc0UnsafeAt(clamp(p+dir*sz, vec2(0), hi) + o).r
+	c.g = imageSrc0UnsafeAt(clamp(p, vec2(0), hi) + o).g
+	c.b = imageSrc0UnsafeAt(clamp(p-dir*sz, vec2(0), hi) + o).b
+	b := glow(p)
+	c = c + b*Bloom*(1-c*0.6)
+	c *= 1 - dot(uv, uv)*0.75
+	n := fract(sin(dot(floor(p), vec2(12.9898, 78.233))+fract(Time)*43.7)*43758.5453)
+	c += (n - 0.5) * 0.022
+	c = mix(c, Flash, 0) + Flash
+	return vec4(clamp(c*Fade, 0, 1), 1)
+}
