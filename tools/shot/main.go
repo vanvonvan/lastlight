@@ -77,6 +77,13 @@ func (h *host) Update() error {
 	h.done = true
 	r := render.New()
 	for _, name := range h.only {
+		if slices.Contains(ui.Arts, name) {
+			size := map[string][2]int{"icon": {1024, 1024}, "banner": {1600, 520}, "social-preview": {1280, 640}}[name]
+			img := ebiten.NewImage(size[0], size[1])
+			ui.PaintArt(name, img)
+			h.save(img, name)
+			continue
+		}
 		img := ebiten.NewImage(h.w, h.h)
 		if slices.Contains(ui.Stages, name) {
 			if err := ui.Stage(name, img); err != nil {

@@ -9,7 +9,7 @@
 # VERSION: shown in Finder and by `lastlight --version`.
 APPDIR  ?= /Applications
 TRASH   ?= $(HOME)/.Trash
-VERSION ?= 1.0.1
+VERSION ?= 1.0.0
 
 GOFILES = $(shell find . -name '*.go' -not -path './.*') go.mod go.sum $(wildcard internal/render/*.kage)
 
@@ -18,7 +18,7 @@ GOFILES = $(shell find . -name '*.go' -not -path './.*') go.mod go.sum $(wildcar
 help:
 	@echo "make run          play Lastlight without installing it"
 	@echo "make install      put Lastlight.app in $(APPDIR)  (macOS)"
-	@echo "make uninstall    move it to the Trash; your best runs are kept"
+	@echo "make uninstall    move it to the Trash; your records are kept"
 	@echo "make test         run the tests"
 	@echo
 	@echo "For development: build, app, dist, e2e, check, screenshot, art, clean"
@@ -54,7 +54,7 @@ uninstall:
 	@[ -d "$(APPDIR)/Lastlight.app" ] || { echo "Lastlight isn't in $(APPDIR)."; exit 1; }
 	@mv "$(APPDIR)/Lastlight.app" "$(TRASH)/Lastlight $$(date +%Y-%m-%d-%H%M%S).app"
 	@echo "Moved Lastlight to the Trash."
-	@echo "Your settings and best runs are still in ~/Library/Application Support/Lastlight. Delete that folder to forget them."
+	@echo "Your settings and records are still in ~/Library/Application Support/Lastlight. Delete that folder to forget them."
 
 # No window, no speakers and no real settings file: the tests use temporary ones.
 test:
@@ -74,7 +74,7 @@ check:
 # Run the real app without a window and save the README's pictures. The
 # display must be awake.
 screenshot:
-	go run ./tools/shot -w 1600 -h 1000 -out assets title play boss choose reveal help
+	go run ./tools/shot -w 1600 -h 1000 -out assets title play dive lance last marble parts
 
 # Paint the icon, the banner and the social preview.
 art:

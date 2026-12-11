@@ -52,7 +52,7 @@ func (a *App) shade(dst *ebiten.Image, x, y, w, h float64, l, r float32, down bo
 // soft draws text with a shadow, to be read over anything.
 func soft(dst *ebiten.Image, s string, x, y, size float64, f font, al align, c color.NRGBA) {
 	sh := color.NRGBA{0, 0, 0, uint8(float64(c.A) * 0.55)}
-	o := max(1, size*0.045)
+	o := max(1, min(size*0.045, 1+size*0.012))
 	drawText(dst, s, x+o, y+o, size, f, al, sh)
 	drawText(dst, s, x-o*0.6, y+o, size, f, al, sh)
 	drawText(dst, s, x, y, size, f, al, c)
